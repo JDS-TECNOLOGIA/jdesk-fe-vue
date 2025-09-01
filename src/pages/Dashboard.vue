@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Sidebar from '@/components/Sidebar.vue'
 import { fetchTecnicos, createTecnico, updateTecnico } from '@/api/tecnico'
 import { fetchLojas, createLoja } from '@/api/loja'
 import { fetchChamados, createChamado } from '@/api/chamados'
@@ -22,7 +23,16 @@ const userForm = ref({
 const tiposAcesso = ref<any[]>([])
 
 async function openModalUser() {
-  tiposAcesso.value = await fetchTiposAcesso()
+  try {
+    tiposAcesso.value = await fetchTiposAcesso()
+  } catch (e) {
+    // fallback local se a API falhar
+    tiposAcesso.value = [
+      { id: 1, descricao: 'master' },
+      { id: 2, descricao: 'comum' },
+      { id: 3, descricao: 'técnico' }
+    ]
+  }
   showModalUser.value = true
 }
 function closeModalUser() {
@@ -137,13 +147,17 @@ const tecnicoForm = ref({
   telefone: '',
   cpf: '',
   endereco: '',
+  logradouro: '',
+  numero: '',
+  bairro: '',
   complemento: '',
   cidade: '',
   estado: '',
   cep: '',
   habilitado: true,
   termos: false,
-  foto: null
+  foto: null as File | null,
+  preview: ''
 })
 
 
@@ -159,32 +173,40 @@ function closeModalTecnico() {
     telefone: '',
     cpf: '',
     endereco: '',
+    logradouro: '',
+    numero: '',
+    bairro: '',
     complemento: '',
     cidade: '',
     estado: '',
     cep: '',
     habilitado: true,
     termos: false,
-    foto: null
+    foto: null as File | null,
+    preview: ''
   }
 }
 async function submitTecnico(formPayload) {
   try {
     const payload = {
       nome: formPayload.nome,
+      nivel: formPayload.nivel, // deve ser o ID do nível
       email: formPayload.email,
       telefone: formPayload.telefone,
       cpf: formPayload.cpf,
-      endereco: formPayload.logradouro, // só logradouro!
+      // Monta endereco completo se possível
+      endereco: [formPayload.logradouro, formPayload.numero, formPayload.bairro].filter(Boolean).join(', '),
+      numero: formPayload.numero,
+      bairro: formPayload.bairro,
       complemento: formPayload.complemento,
       cidade: formPayload.cidade,
       estado: formPayload.estado,
       cep: formPayload.cep,
       habilitado: formPayload.habilitado ?? true,
       termos: formPayload.termos,
-      nivel: formPayload.nivel,
-      // foto: formPayload.foto, // só se for um arquivo File e enviado como multipart/form-data
+      // foto: formPayload.foto, // para enviar foto, precisa adaptar para multipart/form-data
     }
+    console.log('Payload técnico enviado:', payload)
     await createTecnico(payload)
     await carregarTecnicos()
     closeModalTecnico()
@@ -517,12 +539,18 @@ function getTipoDescricao(id: number) {
 
 <template>
   <div class="flex min-h-screen bg-gradient-to-br from-fuchsia-50 to-pink-50 font-sans">
-    <!-- Overlay for mobile -->
-    <div v-if="sidebarOpen" class="fixed inset-0 z-30 bg-black bg-opacity-50 md:hidden" @click="sidebarOpen = false">
-    </div>
+    <!-- Sidebar -->
+    <Sidebar
+      v-model="sidebarOpen"
+      :currentTab="currentTab"
+    />
 
     <!-- Main Content -->
-    <main class="flex-1 p-6 md:p-10 transition-all duration-300">
+    <main class="flex-1 min-h-screen transition-all duration-300 flex flex-col p-4 md:p-6">
+      <!-- Botão menu mobile -->
+      <button class="text-fuchsia-600 md:hidden mb-4" @click="sidebarOpen = true">
+        <i class="fas fa-bars text-2xl"></i>
+      </button>
       <!-- Header -->
       <div class="flex justify-between items-center mb-8">
         <div class="flex items-center gap-4">

@@ -6,7 +6,9 @@
                 <input v-model="form.username" type="text" class="w-full mb-3" placeholder="Nome de usuário" required />
                 <input v-model="form.email" type="email" class="w-full mb-3" placeholder="Email" required />
                 <input v-model="form.password" type="password" class="w-full mb-3" placeholder="Senha" required />
-                <select v-model="form.tipo" class="w-full mb-3">
+                <label class="block text-sm font-medium text-gray-700 mb-1" for="tipo-acesso-select">Tipo de acesso</label>
+                <select id="tipo-acesso-select" v-model="form.tipo" class="w-full mb-3 border border-gray-200 rounded-lg focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-100 transition">
+                    <option value="" disabled selected hidden>Selecione o tipo de acesso</option>
                     <option v-for="tipo in tiposAcesso" :key="tipo.id" :value="tipo.id">
                         {{ tipo.descricao }}
                     </option>

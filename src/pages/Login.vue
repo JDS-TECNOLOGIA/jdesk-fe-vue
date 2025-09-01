@@ -65,15 +65,43 @@
 </template>
 
 <script setup lang="ts">
-import { ref, defineEmits } from 'vue'
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 
+import { loginUser } from '../api/user'
+import { TecnicoAPI } from '../api/tecnico'
+
+const router = useRouter()
 const email = ref('')
 const password = ref('')
+const erro = ref('')
 const emit = defineEmits(['login-success'])
 
-function onSubmit() {
-  if (email.value && password.value) {
-    emit('login-success')
+async function onSubmit() {
+  erro.value = ''
+  try {
+    const res = await loginUser({ email: email.value, password: password.value })
+    if (res.access && res.refresh) {
+      localStorage.setItem('accessToken', res.access)
+      localStorage.setItem('refreshToken', res.refresh)
+      console.log('Login bem-sucedido:', res.access)
+      try {
+        const tecnico = await TecnicoAPI.fetchTecnicoProfile(res.access)
+        if (tecnico && tecnico.id) {
+          localStorage.setItem('userId', tecnico.id)
+          router.push('/tecnico')
+        } else {
+          throw new Error('Não é técnico')
+        }
+      } catch {
+        localStorage.setItem('userEmail', email.value)
+        router.push('/dashboard')
+      }
+    } else {
+      erro.value = 'Credenciais inválidas.'
+    }
+  } catch (e: any) {
+    erro.value = e.message || 'Credenciais inválidas'
   }
 }
 </script>
